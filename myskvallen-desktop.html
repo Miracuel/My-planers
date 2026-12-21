@@ -122,6 +122,9 @@ textarea{resize:vertical}
 .ticket .tt{font-family:Georgia,serif;font-size:16px;line-height:1.25}
 .ticket .tm{font-size:11px;color:var(--muted);margin-top:3px}
 .ticket .tacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.imdb{display:inline-flex;align-items:center;gap:6px;background:#F5C518;color:#000;font-weight:800;font-size:12px;border-radius:9px;padding:6px 11px;text-decoration:none;font-family:Arial,sans-serif;letter-spacing:.02em}
+.imdb.s{font-size:10px;padding:4px 8px;border-radius:7px}
+.imdb .q{font-weight:500;font-size:10px;opacity:.75}
 .ticket .tacts button{font-size:11px;padding:5px 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;font-family:inherit}
 .badge{font-size:10px;padding:3px 8px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:600;white-space:nowrap;display:inline-block}
 .badge.gold{background:rgba(201,143,34,.16);color:var(--gold)}
@@ -246,6 +249,11 @@ textarea{resize:vertical}
 .tag{font-size:11px;padding:4px 9px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
 .privacy{text-align:center;font-size:10px;color:var(--muted);opacity:.85;margin-top:14px;line-height:1.6}
 
+.steps{margin:8px 0 12px 20px;font-size:13px;line-height:1.7}
+.imrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.imrow:first-child{border-top:none}
+.imrow span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imres{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;font-size:13px;line-height:1.7}
 /* Match-overlay */
 .match{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 35%,rgba(200,55,45,.95),rgba(20,8,12,.97) 75%);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px;overflow:hidden}
 .match.open{display:flex}
@@ -383,6 +391,12 @@ textarea{resize:vertical}
   <div class="searchbar"><input type="text" id="search" placeholder="Sök titel, genre, tjänst…"></div>
   <div class="chips" id="lf-pick" style="margin-bottom:10px"></div>
   <div class="flist" id="film-list"></div>
+  <div class="section-title">🎟 IMDb-watchlist</div>
+  <div class="card-panel">
+    <div class="soft">Hämta in era watchlists från IMDb – filmer som båda har där blir matcher direkt.</div>
+    <button class="btn fill wide" onclick="openImdb()">Synka med IMDb</button>
+    <div class="soft" id="imdb-last" style="margin-top:8px"></div>
+  </div>
   <div class="section-title">✨ AI-förslag</div>
   <div class="card-panel">
     <div class="soft">Låt AI:n läsa vad ni båda gillat och föreslå nya filmer att swipa på. Skickas bara när du trycker, med din egen nyckel.</div>
@@ -489,6 +503,7 @@ textarea{resize:vertical}
     <button id="add-night">🕯️ Planera myskväll</button>
     <button id="add-seed">🎞 Startpaket – 40 mysfilmer</button>
     <button id="add-ai">✨ AI-förslag utifrån er smak</button>
+    <button id="add-imdb">🎟 Synka watchlist från IMDb</button>
   </div>
   <button class="sheet-close" onclick="closeSheets()">Stäng</button>
 </div>
@@ -512,6 +527,7 @@ textarea{resize:vertical}
     <div><label>Genre</label><select id="ff-genre"></select></div>
     <div><label>Var finns den?</label><select id="ff-where"></select></div>
   </div>
+  <label>IMDb-länk (frivilligt)</label><input type="url" id="ff-imdb" placeholder="Hämtas automatiskt – eller klistra in imdb.com/title/tt…">
   <label>Anteckning</label><input type="text" id="ff-note" placeholder="Varför vill du se den? (frivilligt)">
   <button class="sheet-close" id="ff-save">Spara film</button>
 </div>
@@ -546,6 +562,24 @@ textarea{resize:vertical}
   <button class="sheet-close" id="rt-save">Spara betyg</button>
 </div>
 
+<div class="sheet" id="imdb-sheet">
+  <h3>🎟 Synka med IMDb</h3>
+  <div class="soft">IMDb har inget öppet API, så synken går via IMDb:s egen export. Det tar en halv minut:</div>
+  <ol class="steps"><li>Öppna din watchlist på IMDb</li><li>Tryck ⋯ och välj <b>Exportera</b></li><li>Hämta CSV-filen under <b>Dina exporter</b></li><li>Välj filen här nedanför</li></ol>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="imdb" href="https://www.imdb.com/list/watchlist" target="_blank" rel="noopener">IMDb <span class="q">min watchlist</span></a><a class="imdb" href="https://www.imdb.com/exports/" target="_blank" rel="noopener">IMDb <span class="q">dina exporter</span></a></div>
+  <label>Vems watchlist?</label><div class="chips" id="im-who"></div>
+  <label>Inställningar</label><div class="chips" id="im-opts"></div>
+  <button class="btn fill wide" id="im-wl-btn">📥 Välj watchlist-CSV</button>
+  <button class="btn wide" id="im-rt-btn">⭐ Välj betyg-CSV (frivilligt)</button>
+  <div class="soft" style="margin-top:6px">Betygsexporten (Dina betyg → ⋯ → Exportera) visar vilka filmer du redan sett – det syns på swipekorten.</div>
+  <input type="file" id="im-wl-file" accept=".csv,text/csv" style="display:none">
+  <input type="file" id="im-rt-file" accept=".csv,text/csv" style="display:none">
+  <div id="im-result"></div>
+  <div class="sub-h" id="im-miss-h"></div>
+  <div id="im-miss"></div>
+  <button class="sheet-close" onclick="closeSheets()">Stäng</button>
+</div>
+
 <div class="match" id="match">
   <div class="mh">Det är en match!</div>
   <div class="ms" id="m-sub">Ni vill båda se den här</div>
@@ -558,7 +592,7 @@ textarea{resize:vertical}
 
 <script>
 // ── Appinfo ─────────────────────────────────────────────
-var APPINFO={version:'1.0.0',tagline:'Filmlista för par – swipa, matcha och planera den perfekta myskvällen.',audience:'Par',functions:['Gemensam filmlista med genre, längd och streamingtjänst','Swipe med drag, knappar och piltangenter','Match när ni båda gillat samma film – med firande','Måste se-superlike','Två personer: egen telefon eller lämna över','Slumpa kvällens film bland matcherna','Planera myskväll med tema, meny, snacks och myschecklista','Starttidsräknare utifrån sovdags','Betyg från båda + gemensam recension','Smakkompass och statistik','Startpaket med 40 mysfilmer','AI-förslag (Claude & ChatGPT)','GitHub-synk mellan era telefoner','Flera färgteman, mobil & desktop'],changelog:[{v:'1.0.0',d:'2026-11-22',items:['Första versionen av Myskvällen.','Filmlista för två med swipe och match när ni gillat samma film.','Måste se-superlike, ångra och filter på genre och längd.','Matchvy med biljettstubbar och slumpa kvällens film.','Myskvällsplanering med tema, meny, snacks och myschecklista.','Starttidsräknare: när ni senast ska trycka play.','Betyg från båda, historik och smakkompass.','Startpaket, AI-förslag, GitHub-synk och egen popcorn-favicon.']}]};
+var APPINFO={version:'1.2.0',tagline:'Filmlista för par – swipa, matcha och planera den perfekta myskvällen.',audience:'Par',functions:['Gemensam filmlista med genre, längd och streamingtjänst','Swipe med drag, knappar och piltangenter','Match när ni båda gillat samma film – med firande','Måste se-superlike','Två personer: egen telefon eller lämna över','Slumpa kvällens film bland matcherna','Planera myskväll med tema, meny, snacks och myschecklista','Starttidsräknare utifrån sovdags','Betyg från båda + gemensam recension','Smakkompass och statistik','Automatisk IMDb-länk på varje film','Synka IMDb-watchlist (CSV) – gemensamma blir matcher','Visa vilka filmer ni redan sett via IMDb-betyg','Startpaket med 40 mysfilmer','AI-förslag (Claude & ChatGPT)','GitHub-synk mellan era telefoner','Flera färgteman, mobil & desktop'],changelog:[{v:'1.2.0',d:'2026-12-20',items:['Synka med IMDb: importera era watchlists via IMDb:s CSV-export.','Filmer på din watchlist räknas som ♥ – har ni båda samma film blir det match direkt.','Nya filmer läggs till med genre, längd och IMDb-länk; dubbletter slås ihop.','Betygsexporten från IMDb visar på swipekorten vem som redan sett filmen.','Lista över filmer du gillat som saknas på din IMDb-watchlist, med länk för att lägga till dem.','Valfritt att ta med serier.']},{v:'1.1.0',d:'2026-12-19',items:['Automatisk IMDb-länk när ni lägger till en film – appen letar upp rätt titelsida i bakgrunden.','Hittas ingen exakt sida går länken till IMDb-sökning på titel och år.','Nytt fält för att klistra in en egen IMDb-länk.','IMDb-knapp i filmdetaljen, på matchbiljetterna, i filmlistan och på match-skärmen.','Startpaketet och AI-förslagen får också IMDb-länkar.']},{v:'1.0.0',d:'2026-11-22',items:['Första versionen av Myskvällen.','Filmlista för två med swipe och match när ni gillat samma film.','Måste se-superlike, ångra och filter på genre och längd.','Matchvy med biljettstubbar och slumpa kvällens film.','Myskvällsplanering med tema, meny, snacks och myschecklista.','Starttidsräknare: när ni senast ska trycka play.','Betyg från båda, historik och smakkompass.','Startpaket, AI-förslag, GitHub-synk och egen popcorn-favicon.']}]};
 var CENTRALEN={id:'myskvallen',namn:'Myskvällen',ikon:'🍿',desc:'Filmlista för par – swipa, matcha och planera myskvällen med snacks och starttid.',mobil:'myskvallen.html',desktop:'myskvallen-desktop.html',farger:{bg:'#FBF4EA',line:'#E8D9C4',ink:'#2B1B1E',muted:'#8C7468',accent:'#C8372D',iconbg:'#F7DCD5'}};
 
 // ── Konstanter ──────────────────────────────────────────
@@ -618,7 +652,22 @@ function posterBg(f){var h=hash(f.title+(f.year||''))%360;return 'radial-gradien
 function gem(f){return GEMOJI[f.genre]||'🎬';}
 function filmMeta(f){var p=[];if(f.year)p.push(f.year);if(f.mins)p.push(f.mins+' min');if(f.genre)p.push(f.genre);return p.join(' · ');}
 function swIcon(v){return v===2?'<span class="sp">★</span>':v===1?'<span class="lk">♥</span>':v===-1?'<span class="np">✕</span>':'·';}
-function newFilm(o){return {id:uid(),title:o.title,year:o.year||'',genre:o.genre||'Annat',mins:o.mins||'',where:o.where||'',note:o.note||'',addedBy:o.addedBy||state.me,created:nowISO(),updated:nowISO(),watched:false,watchedOn:'',ratings:{a:0,b:0},review:''};}
+function newFilm(o){return {id:uid(),title:o.title,year:o.year||'',genre:o.genre||'Annat',mins:o.mins||'',where:o.where||'',note:o.note||'',addedBy:o.addedBy||state.me,created:nowISO(),updated:nowISO(),watched:false,watchedOn:'',ratings:{a:0,b:0},review:'',imdbId:imdbId(o.imdb)};}
+function imdbId(v){var m=String(v||'').match(/tt\d{5,10}/);return m?m[0]:'';}
+function imdbUrl(f){return f.imdbId?'https://www.imdb.com/title/'+f.imdbId+'/':'https://www.imdb.com/find/?q='+encodeURIComponent(f.title+(f.year?' '+f.year:''))+'&s=tt&ttype=ft';}
+function imdbBtn(f,small){return '<a class="imdb'+(small?' s':'')+'" href="'+esc(imdbUrl(f))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">IMDb'+(f.imdbId?'':' <span class="q">sök</span>')+'</a>';}
+var imdbQ=[],imdbBusy=false,imdbDirty=false;
+function imdbLookup(f){var q=(f.title+(f.year?' '+f.year:'')).toLowerCase().trim();var c=q.charAt(0);if(!/[a-z0-9]/.test(c))c='x';
+  return fetch('https://v3.sg.media-imdb.com/suggestion/'+c+'/'+encodeURIComponent(q)+'.json',{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+    var d=(j&&j.d||[]).filter(function(x){return x&&/^tt/.test(x.id||'');});if(!d.length)return '';
+    var tt=d.filter(function(x){return f.year&&x.y===+f.year;});var mv=function(x){return !x.qid||/movie|tvMovie|video/.test(x.qid);};
+    var pick=tt.filter(mv)[0]||tt[0]||(!f.year?d.filter(mv)[0]:null);return pick?pick.id:'';});}
+function queueImdb(f){if(!f||f.deleted||f.imdbId)return;if(f.imdbTried&&(Date.now()-new Date(f.imdbTried).getTime())<7*86400000)return;if(imdbQ.indexOf(f.id)<0)imdbQ.push(f.id);runImdb();}
+function runImdb(){if(imdbBusy||!imdbQ.length)return;if(typeof navigator!=='undefined'&&navigator.onLine===false)return;imdbBusy=true;var f=findFilm(imdbQ.shift());
+  if(!f||f.imdbId){imdbBusy=false;runImdb();return;}
+  var done=function(id){f.imdbTried=nowISO();if(id){f.imdbId=id;f.updated=nowISO();}save();imdbBusy=false;if(id)imdbDirty=true;if(!imdbQ.length&&imdbDirty){imdbDirty=false;persist();renderActive();}setTimeout(runImdb,350);};
+  var t=setTimeout(function(){done('');},7000);
+  imdbLookup(f).then(function(id){clearTimeout(t);done(id);},function(){clearTimeout(t);done('');});}
 function hasTitle(t){t=String(t||'').toLowerCase().trim();return liveFilms().some(function(f){return f.title.toLowerCase().trim()===t;});}
 
 // ── Sheets ──────────────────────────────────────────────
@@ -635,7 +684,7 @@ fillSelect(document.getElementById('ff-where'),WHERE,WHERE.map(function(w){retur
 var deckFilter={genre:'',max:0};
 var swHist=[];
 function deckList(){return liveFilms().filter(function(f){if(f.watched||getSw(f.id,swiper))return false;if(deckFilter.genre&&f.genre!==deckFilter.genre)return false;if(deckFilter.max&&(!f.mins||f.mins>deckFilter.max))return false;return true;}).sort(function(a,b){return hash(a.id+swiper)-hash(b.id+swiper);});}
-function cardHTML(f,cls){var by=f.addedBy==='seed'?'Startpaketet':f.addedBy==='ai'?'AI-förslag ✨':'Tillagd av '+nm(f.addedBy);return '<div class="fcard'+cls+'" data-id="'+f.id+'"><div class="poster" style="background:'+posterBg(f)+'"></div><div class="strip l"></div><div class="strip r"></div><div class="femoji">'+gem(f)+'</div><div class="finfo">'+(f.where?'<div class="fwhere">'+esc(f.where)+'</div>':'')+'<div class="ftitle">'+esc(f.title)+'</div><div class="fmeta">'+esc(filmMeta(f))+'</div>'+(f.note?'<div class="fnote">“'+esc(f.note)+'”</div>':'')+'<div class="fby">'+esc(by)+'</div></div><div class="stamp like">GILLA</div><div class="stamp nope">NIX</div><div class="stamp sup">MÅSTE SE</div></div>';}
+function cardHTML(f,cls){var by=f.addedBy==='seed'?'Startpaketet':f.addedBy==='imdb'?'Från IMDb-watchlist 🎟':f.addedBy==='ai'?'AI-förslag ✨':'Tillagd av '+nm(f.addedBy);return '<div class="fcard'+cls+'" data-id="'+f.id+'"><div class="poster" style="background:'+posterBg(f)+'"></div><div class="strip l"></div><div class="strip r"></div><div class="femoji">'+gem(f)+'</div><div class="finfo">'+(f.where?'<div class="fwhere">'+esc(f.where)+'</div>':'')+'<div class="ftitle">'+esc(f.title)+'</div><div class="fmeta">'+esc(filmMeta(f))+'</div>'+(f.note?'<div class="fnote">“'+esc(f.note)+'”</div>':'')+'<div class="fby">'+esc(by)+'</div>'+seenHint(f)+'</div><div class="stamp like">GILLA</div><div class="stamp nope">NIX</div><div class="stamp sup">MÅSTE SE</div></div>';}
 function renderSwipe(){
   var nb=document.getElementById('name-banner');
   nb.innerHTML=(nm('a')==='Person 1'&&nm('b')==='Person 2')?'<div class="banner" onclick="go(\'installningar\')">💞 Ge er två namn under Inställningar – och anslut synk om ni har varsin telefon.</div>':'';
@@ -690,7 +739,7 @@ function showMatch(f){
   matchFilm=f.id;
   document.getElementById('m-a').textContent=ini('a');document.getElementById('m-b').textContent=ini('b');
   document.getElementById('m-sub').textContent=isSuper(f)?nm('a')+' och '+nm('b')+' – och någon tycker att ni MÅSTE se den ★':nm('a')+' och '+nm('b')+' vill båda se den här';
-  document.getElementById('m-ticket').innerHTML='<div class="e">'+gem(f)+'</div><div class="t">'+esc(f.title)+'</div><div class="m">'+esc(filmMeta(f))+(f.where?' · '+esc(f.where):'')+'</div>';
+  document.getElementById('m-ticket').innerHTML='<div class="e">'+gem(f)+'</div><div class="t">'+esc(f.title)+'</div><div class="m">'+esc(filmMeta(f))+(f.where?' · '+esc(f.where):'')+'</div><div style="margin-top:10px">'+imdbBtn(f)+'</div>';
   var m=document.getElementById('match');m.classList.add('open');
   var em=['🍿','❤️','💞','🎬','✨','🥂','🕯️'];
   for(var i=0;i<22;i++){var s=document.createElement('span');s.className='floaty';s.textContent=em[i%em.length];s.style.left=(Math.random()*100)+'%';s.style.animationDuration=(2.6+Math.random()*2.6)+'s';s.style.animationDelay=(Math.random()*1.2)+'s';s.style.fontSize=(18+Math.random()*22)+'px';m.appendChild(s);}
@@ -703,7 +752,7 @@ function checkNewMatches(){var ms=matches();if(seen===null){seen=ms.map(function
 // ── Matcher ─────────────────────────────────────────────
 var mFilter='osedda';
 function ticketHTML(f){var b=[];if(isSuper(f))b.push('<span class="badge gold">★ Måste se</span>');if(f.watched)b.push('<span class="badge ok">✓ Sedd</span>');if(f.where)b.push('<span class="badge">'+esc(f.where)+'</span>');
-  return '<div class="ticket" data-id="'+f.id+'"><div class="stub" style="background:'+posterBg(f)+'">'+gem(f)+'</div><div class="tb"><div class="tt">'+esc(f.title)+'</div><div class="tm">'+esc(filmMeta(f))+'</div>'+(b.length?'<div class="tags" style="margin-top:6px">'+b.join(' ')+'</div>':'')+'<div class="tacts">'+(f.watched?'<button data-a="rate">★ Betyg</button>':'<button data-a="plan">🕯️ Planera</button><button data-a="seen">✓ Sedd</button>')+'</div></div></div>';}
+  return '<div class="ticket" data-id="'+f.id+'"><div class="stub" style="background:'+posterBg(f)+'">'+gem(f)+'</div><div class="tb"><div class="tt">'+esc(f.title)+'</div><div class="tm">'+esc(filmMeta(f))+'</div>'+(b.length?'<div class="tags" style="margin-top:6px">'+b.join(' ')+'</div>':'')+'<div class="tacts">'+imdbBtn(f,true)+(f.watched?'<button data-a="rate">★ Betyg</button>':'<button data-a="plan">🕯️ Planera</button><button data-a="seen">✓ Sedd</button>')+'</div></div></div>';}
 function bindTickets(el){el.querySelectorAll('.ticket').forEach(function(t){t.onclick=function(){openFilm(t.dataset.id);};t.querySelectorAll('button[data-a]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var id=t.dataset.id,a=b.dataset.a;if(a==='plan')openNightForm(null,id);else if(a==='seen'){markWatched(id,true);openRate(id);}else if(a==='rate')openRate(id);};});});}
 function renderMatches(){
   var all=matches();var un=all.filter(function(f){return !f.watched;});
@@ -740,7 +789,7 @@ function renderList(){
   var el=document.getElementById('film-list');
   if(!arr.length){el.innerHTML='<div class="empty-msg">'+(all.length?'Ingen film matchar.':'Inga filmer än. Tryck + för att lägga till – eller ta startpaketet.')+'</div>'+(all.length?'':'<button class="btn fill wide" onclick="addSeed()">🎞 Lägg till startpaketet</button>');return;}
   var h='';arr.forEach(function(f){var sub=[filmMeta(f)];if(f.where)sub.push(f.where);
-    h+='<div class="frow" data-id="'+f.id+'"><div class="mini" style="background:'+posterBg(f)+'">'+gem(f)+'</div><div class="fm"><div class="fn">'+esc(f.title)+'</div><div class="fs">'+esc(sub.join(' · '))+'</div>'+(isMatch(f)?'<div style="margin-top:4px"><span class="badge">💞 Match</span>'+(f.watched?' <span class="badge ok">✓ Sedd</span>':'')+'</div>':(f.watched?'<div style="margin-top:4px"><span class="badge ok">✓ Sedd</span></div>':''))+'</div><div class="swst"><span><b>'+esc(ini('a'))+'</b> '+swIcon(getSw(f.id,'a'))+'</span><span><b>'+esc(ini('b'))+'</b> '+swIcon(getSw(f.id,'b'))+'</span></div></div>';});
+    h+='<div class="frow" data-id="'+f.id+'"><div class="mini" style="background:'+posterBg(f)+'">'+gem(f)+'</div><div class="fm"><div class="fn">'+esc(f.title)+'</div><div class="fs">'+esc(sub.join(' · '))+'</div>'+(isMatch(f)?'<div style="margin-top:4px"><span class="badge">💞 Match</span>'+(f.watched?' <span class="badge ok">✓ Sedd</span>':'')+'</div>':(f.watched?'<div style="margin-top:4px"><span class="badge ok">✓ Sedd</span></div>':''))+'</div><div class="swst">'+imdbBtn(f,true)+'<span><b>'+esc(ini('a'))+'</b> '+swIcon(getSw(f.id,'a'))+'</span><span><b>'+esc(ini('b'))+'</b> '+swIcon(getSw(f.id,'b'))+'</span></div></div>';});
   el.innerHTML=h;
   el.querySelectorAll('.frow').forEach(function(r){r.onclick=function(){openFilm(r.dataset.id);};});
 }
@@ -754,11 +803,12 @@ function openFilm(id){
   var f=findFilm(id);if(!f)return;curFilm=id;
   var h='<div class="fhead" style="background:'+posterBg(f)+'"><div class="fe">'+gem(f)+'</div><div class="ft">'+esc(f.title)+'</div><div class="fmx">'+esc(filmMeta(f))+'</div></div>';
   if(isMatch(f))h+='<div class="banner" style="cursor:default">💞 Det här är en match'+(isSuper(f)?' – och en ★ Måste se!':'!')+'</div>';
+  h+='<div style="margin-bottom:8px">'+imdbBtn(f)+(f.imdbId?'':' <span class="soft">Ingen exakt sida hittad än – länken söker på IMDb</span>')+'</div>';queueImdb(f);
   h+='<div>';
   h+=drow(nm('a'),esc(swText(getSw(f.id,'a'))));
   h+=drow(nm('b'),esc(swText(getSw(f.id,'b'))));
-  h+=drow('Var',esc(f.where));
-  h+=drow('Tillagd av',esc(f.addedBy==='seed'?'Startpaketet':f.addedBy==='ai'?'AI-förslag':nm(f.addedBy)));
+  h+=drow('Var',esc(f.where));var wl=['a','b'].filter(function(w){return f.imdbWl&&f.imdbWl[w];}).map(nm);h+=drow('På IMDb-watchlist',esc(wl.join(' & ')));var sb=['a','b'].filter(function(w){return f.imdbSeen&&f.imdbSeen[w];}).map(function(w){return nm(w)+' ('+f.imdbSeen[w]+'/10)';});h+=drow('Sett tidigare',esc(sb.join(', ')));
+  h+=drow('Tillagd av',esc(f.addedBy==='seed'?'Startpaketet':f.addedBy==='imdb'?'IMDb-watchlist':f.addedBy==='ai'?'AI-förslag':nm(f.addedBy)));
   h+=drow('Sedd',f.watched?esc(fmtDate(f.watchedOn)||'Ja'):'');
   if(f.watched){var ra=f.ratings||{};h+=drow('Betyg '+nm('a'),'<span class="stars">'+stars(ra.a)+'</span>');h+=drow('Betyg '+nm('b'),'<span class="stars">'+stars(ra.b)+'</span>');}
   h+='</div>';
@@ -782,17 +832,17 @@ function openFilmForm(id){
   var f=id?findFilm(id):null;editFilm=id;
   document.getElementById('ff-title').textContent=f?'Redigera film':'Ny film';
   document.getElementById('ff-name').value=f?f.title:'';document.getElementById('ff-year').value=f?f.year:'';document.getElementById('ff-mins').value=f?f.mins:'';
-  document.getElementById('ff-genre').value=f?f.genre:'Romcom';document.getElementById('ff-where').value=f?f.where:'';document.getElementById('ff-note').value=f?f.note:'';
+  document.getElementById('ff-genre').value=f?f.genre:'Romcom';document.getElementById('ff-where').value=f?f.where:'';document.getElementById('ff-note').value=f?f.note:'';document.getElementById('ff-imdb').value=f&&f.imdbId?'https://www.imdb.com/title/'+f.imdbId+'/':'';
   openSheet('filmform-sheet');
 }
 document.getElementById('ff-save').onclick=function(){
   var t=document.getElementById('ff-name').value.trim();if(!t){alert('Ge filmen en titel.');return;}
-  var o={title:t,year:+document.getElementById('ff-year').value||'',mins:+document.getElementById('ff-mins').value||'',genre:document.getElementById('ff-genre').value,where:document.getElementById('ff-where').value,note:document.getElementById('ff-note').value.trim()};
-  if(editFilm){var f=findFilm(editFilm);if(f){Object.assign(f,o);f.updated=nowISO();}}
-  else{if(hasTitle(t)&&!confirm(t+' finns redan på listan. Lägga till ändå?'))return;state.films.push(newFilm(o));toast('🎬 '+t+' tillagd');}
+  var o={title:t,year:+document.getElementById('ff-year').value||'',mins:+document.getElementById('ff-mins').value||'',genre:document.getElementById('ff-genre').value,where:document.getElementById('ff-where').value,note:document.getElementById('ff-note').value.trim()};var pasted=imdbId(document.getElementById('ff-imdb').value);
+  if(editFilm){var f=findFilm(editFilm);if(f){var chg=f.title!==o.title||String(f.year)!==String(o.year);Object.assign(f,o);if(pasted)f.imdbId=pasted;else if(chg||!document.getElementById('ff-imdb').value.trim()){f.imdbId='';f.imdbTried='';}f.updated=nowISO();queueImdb(f);}}
+  else{if(hasTitle(t)&&!confirm(t+' finns redan på listan. Lägga till ändå?'))return;var nf=newFilm(o);nf.imdbId=pasted;state.films.push(nf);queueImdb(nf);toast('🎬 '+t+' tillagd'+(pasted?'':' – letar IMDb-länk…'));}
   persist();closeSheets();renderActive();if(editFilm)openFilm(editFilm);
 };
-function addSeed(){var n=0;SEED.forEach(function(s){if(!hasTitle(s[0])){state.films.push(newFilm({title:s[0],year:s[1],genre:s[2],mins:s[3],addedBy:'seed'}));n++;}});persist();closeSheets();renderActive();toast(n?'🎞 '+n+' filmer tillagda – börja swipa!':'Startpaketet finns redan');}
+function addSeed(){var n=0;SEED.forEach(function(s){if(!hasTitle(s[0])){state.films.push(newFilm({title:s[0],year:s[1],genre:s[2],mins:s[3],addedBy:'seed'}));n++;}});liveFilms().forEach(queueImdb);persist();closeSheets();renderActive();toast(n?'🎞 '+n+' filmer tillagda – börja swipa!':'Startpaketet finns redan');}
 
 // ── Betyg ───────────────────────────────────────────────
 var rateId=null,rateV={a:0,b:0};
@@ -944,13 +994,64 @@ async function runAi(btn){
   var orig=btn.textContent;btn.textContent='✨ Letar filmer…';btn.disabled=true;
   try{var prompt='Du hjälper ett par att hitta filmer till myskvällen. Föreslå 8 filmer de troligen båda gillar och som INTE finns i listorna nedan. Svara ENDAST med en JSON-array, utan annan text, där varje objekt har: "title" (svensk titel om den är etablerad, annars originaltitel), "year" (heltal), "genre" (exakt en av: '+GENRES.join(', ')+'), "mins" (heltal), "why" (max 12 ord på svenska).\n\nBåda gillar (matcher): '+(ms.join('; ')||'inga')+'\nEn av dem gillar: '+(liked.join('; ')||'inga')+'\nBåda nobbade: '+(nope.join('; ')||'inga')+'\nBetyg (person1/person2): '+(rated.join('; ')||'inga')+'\nRedan på listan: '+films.map(function(f){return f.title;}).join('; ');
     var text=await aiCall(prompt);var a=text.indexOf('['),b=text.lastIndexOf(']');var arr=JSON.parse(text.slice(a,b+1));var n=0,out=[];
-    arr.forEach(function(x){if(!x||!x.title||hasTitle(x.title))return;var g=GENRES.indexOf(x.genre)>=0?x.genre:'Annat';state.films.push(newFilm({title:String(x.title),year:+x.year||'',genre:g,mins:+x.mins||'',note:x.why?String(x.why):'',addedBy:'ai'}));n++;out.push(GEMOJI[g]+' '+esc(x.title)+(x.why?' – <span class="soft">'+esc(x.why)+'</span>':''));});
+    arr.forEach(function(x){if(!x||!x.title||hasTitle(x.title))return;var g=GENRES.indexOf(x.genre)>=0?x.genre:'Annat';state.films.push(newFilm({title:String(x.title),year:+x.year||'',genre:g,mins:+x.mins||'',note:x.why?String(x.why):'',addedBy:'ai'}));queueImdb(state.films[state.films.length-1]);n++;out.push(GEMOJI[g]+' '+esc(x.title)+(x.why?' – <span class="soft">'+esc(x.why)+'</span>':''));});
     persist();renderActive();
     document.getElementById('ai-out').innerHTML='<div class="ai-box"><b>✨ '+n+' nya filmer att swipa på</b><br>'+out.join('<br>')+'</div>';toast('✨ '+n+' AI-förslag i swipehögen');
   }catch(e){if(e.message!=='NOKEY')alert('Något gick fel: '+e.message);}
   btn.textContent=orig;btn.disabled=false;}
 document.getElementById('ai-run').onclick=function(){runAi(this);};
 document.getElementById('ai-key-save').onclick=function(){var k=document.getElementById('ai-key-in').value.trim(),ok=document.getElementById('oai-key-in').value.trim();try{if(k)localStorage.setItem(AI_KEY,k);else localStorage.removeItem(AI_KEY);if(ok)localStorage.setItem(OAI_KEY,ok);else localStorage.removeItem(OAI_KEY);localStorage.setItem(AI_PROV,aiProvider);}catch(e){}document.getElementById('ai-key-status').textContent='✓ Sparat lokalt. Aktiv tjänst: '+(aiProvider==='chatgpt'?'ChatGPT':'Claude')+'.';};
+
+// ── IMDb-watchlist ──────────────────────────────────────
+function seenHint(f){var o=[];['a','b'].forEach(function(w){if(f.imdbSeen&&f.imdbSeen[w])o.push(nm(w)+' har sett den ('+f.imdbSeen[w]+'/10)');});return o.length?'<div class="fby">👁 '+esc(o.join(' · '))+'</div>':'';}
+function parseCSV(t){t=String(t||'').replace(/^\uFEFF/,'');var rows=[],row=[],f='',q=false;for(var i=0;i<t.length;i++){var c=t.charAt(i);if(q){if(c==='"'){if(t.charAt(i+1)==='"'){f+='"';i++;}else q=false;}else f+=c;}else if(c==='"')q=true;else if(c===','){row.push(f);f='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t.charAt(i+1)==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[];}else f+=c;}if(f!==''||row.length){row.push(f);if(row.length>1||row[0]!=='')rows.push(row);}return rows;}
+function csvObjects(t){var r=parseCSV(t);if(r.length<2)return [];var h=r[0].map(function(x){return x.trim().toLowerCase();});return r.slice(1).map(function(row){var o={};h.forEach(function(k,i){o[k]=(row[i]||'').trim();});return o;});}
+function imdbGenre(g){g=String(g||'').toLowerCase();var has=function(x){return g.indexOf(x)>=0;};if(has('animation'))return 'Animerat';if(has('documentary'))return 'Dokumentär';if(has('horror'))return 'Skräck';if(has('romance')&&has('comedy'))return 'Romcom';if(has('musical')||has('music'))return 'Musikal';if(has('sci-fi'))return 'Sci-fi';if(has('fantasy'))return 'Fantasy';if(has('thriller'))return 'Thriller';if(has('crime')||has('mystery'))return 'Deckare';if(has('action')||has('adventure'))return 'Action';if(has('romance'))return 'Romantik';if(has('comedy'))return 'Komedi';if(has('drama'))return 'Drama';return 'Annat';}
+function filmByImdb(id,title,year){var L=liveFilms();if(id)for(var i=0;i<L.length;i++)if(L[i].imdbId===id)return L[i];var t=String(title||'').toLowerCase().trim();for(var j=0;j<L.length;j++){var f=L[j];if(f.title.toLowerCase().trim()===t&&(!year||!f.year||String(f.year)===String(year)))return f;}return null;}
+var imWho=null;
+function imOpts(){state.imdbOpt=state.imdbOpt||{like:true,series:false};return state.imdbOpt;}
+function openImdb(){closeSheets();imWho=state.me;document.getElementById('im-result').innerHTML='';renderImdb();openSheet('imdb-sheet');}
+function renderImdb(){
+  chipRow('im-who',[['a',nm('a')],['b',nm('b')]],imWho,function(w){imWho=w;renderImdb();});
+  var o=imOpts(),el=document.getElementById('im-opts');
+  el.innerHTML='<button type="button" class="chip'+(o.like?' sel':'')+'" data-k="like">♥ Watchlist = gilla</button><button type="button" class="chip'+(o.series?' sel':'')+'" data-k="series">📺 Ta med serier</button>';
+  el.querySelectorAll('button').forEach(function(b){b.onclick=function(){o[b.dataset.k]=!o[b.dataset.k];save();renderImdb();};});
+  var miss=liveFilms().filter(function(f){return f.imdbId&&getSw(f.id,imWho)>0&&!(f.imdbWl&&f.imdbWl[imWho]);});
+  var last=state.imdbLast&&state.imdbLast[imWho];
+  document.getElementById('im-miss-h').textContent=last&&miss.length?'Gillade men saknas på '+nm(imWho)+'s IMDb-watchlist ('+miss.length+')':'';
+  var h='';if(last)miss.slice(0,40).forEach(function(f){h+='<div class="imrow"><span>'+gem(f)+' '+esc(f.title)+(f.year?' ('+f.year+')':'')+'</span>'+imdbBtn(f,true)+'</div>';});
+  if(last&&miss.length)h+='<div class="soft" style="margin-top:6px">Tryck IMDb och sedan <b>+ Watchlist</b> på sidan för att lägga till dem.</div>';
+  document.getElementById('im-miss').innerHTML=h;
+}
+function renderImdbLast(){var el=document.getElementById('imdb-last');if(!el)return;var L=state.imdbLast||{};var p=[];['a','b'].forEach(function(w){if(L[w])p.push(nm(w)+': '+fmtDate(L[w].slice(0,10)));});el.textContent=p.length?'Senast synkat – '+p.join(' · '):'';}
+function importWatchlist(text,w){
+  var rows=csvObjects(text);if(!rows.length||!('const' in rows[0])){alert('Det här ser inte ut som en IMDb-export (kolumnen Const saknas).');return;}
+  var o=imOpts(),ok=['movie','tvmovie','video','tvspecial','short','tvshort'];if(o.series)ok=ok.concat(['tvseries','tvminiseries','tvepisode']);
+  var added=0,existed=0,liked=0,skipped=0,seenIds={};var before=matches().length;
+  rows.forEach(function(r){var id=imdbId(r['const']||r['url']);var type=String(r['title type']||'movie').toLowerCase().replace(/\s/g,'');
+    if(!id&&!r['title'])return;if(ok.indexOf(type)<0){skipped++;return;}
+    var title=r['title']||r['original title'];var year=+r['year']||'';var f=filmByImdb(id,title,year);
+    if(!f){f=newFilm({title:title,year:year,genre:imdbGenre(r['genres']),mins:+r['runtime (mins)']||'',imdb:id,addedBy:'imdb'});state.films.push(f);added++;}
+    else{existed++;if(!f.imdbId&&id)f.imdbId=id;if(!f.mins&&+r['runtime (mins)'])f.mins=+r['runtime (mins)'];}
+    f.imdbWl=f.imdbWl||{};f.imdbWl[w]=true;f.updated=nowISO();seenIds[f.id]=1;
+    if(o.like&&!f.watched&&!getSw(f.id,w)){setSw(f.id,w,1);liked++;}});
+  var removed=0;liveFilms().forEach(function(f){if(f.imdbWl&&f.imdbWl[w]&&!seenIds[f.id]){f.imdbWl[w]=false;f.updated=nowISO();removed++;}});
+  state.imdbLast=state.imdbLast||{};state.imdbLast[w]=nowISO();
+  persist();renderActive();var nm2=matches().length-before;
+  document.getElementById('im-result').innerHTML='<div class="imres"><b>🎟 '+esc(nm(w))+'s watchlist synkad</b><br>➕ '+added+' nya filmer<br>🔗 '+existed+' fanns redan'+(o.like?'<br>♥ '+liked+' gillade åt '+esc(nm(w)):'')+(removed?'<br>➖ '+removed+' är inte längre på watchlisten':'')+(skipped?'<br>📺 '+skipped+' serier/övrigt hoppades över':'')+(nm2>0?'<br><b>💞 '+nm2+' nya matcher!</b>':'')+'</div>';
+  renderImdb();checkNewMatches();
+}
+function importRatings(text,w){
+  var rows=csvObjects(text);if(!rows.length||!('your rating' in rows[0])){alert('Det här ser inte ut som en IMDb-betygsexport (kolumnen Your Rating saknas).');return;}
+  var n=0;rows.forEach(function(r){var f=filmByImdb(imdbId(r['const']||r['url']),r['title'],+r['year']||'');if(!f)return;var v=+r['your rating']||0;if(!v)return;f.imdbSeen=f.imdbSeen||{};if(f.imdbSeen[w]!==v){f.imdbSeen[w]=v;f.updated=nowISO();}n++;});
+  persist();renderActive();
+  document.getElementById('im-result').innerHTML='<div class="imres"><b>⭐ Betyg inlästa</b><br>'+esc(nm(w))+' har redan sett '+n+' av filmerna på er lista ('+rows.length+' betyg i filen). Det syns nu på korten.</div>';
+}
+function readCsv(input,fn){input.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{fn(String(r.result),imWho);}catch(err){alert('Kunde inte läsa filen: '+err.message);}};r.readAsText(f);e.target.value='';};}
+readCsv(document.getElementById('im-wl-file'),importWatchlist);
+readCsv(document.getElementById('im-rt-file'),importRatings);
+document.getElementById('im-wl-btn').onclick=function(){document.getElementById('im-wl-file').click();};
+document.getElementById('im-rt-btn').onclick=function(){document.getElementById('im-rt-file').click();};
 
 // ── Synk ────────────────────────────────────────────────
 var SYNC_KEY='myskvallen_sync_v1';
@@ -987,7 +1088,7 @@ document.getElementById('theme-btn').onclick=function(){state.theme=state.theme=
 
 // ── Navigation ──────────────────────────────────────────
 function navBadge(){var b=document.querySelector('.nav button[data-v=matcher]');var n=matches().filter(function(f){return !f.watched;}).length;var d=b.querySelector('.dot');if(n){if(!d){d=document.createElement('i');d.className='dot';b.appendChild(d);}d.textContent=n;}else if(d)d.remove();}
-function renderView(v){if(v==='swipa')renderSwipe();else if(v==='matcher')renderMatches();else if(v==='kvall')renderKvall();else if(v==='lista')renderList();else if(v==='historik')renderHist();else if(v==='installningar')renderSettings();navBadge();}
+function renderView(v){if(v==='swipa')renderSwipe();else if(v==='matcher')renderMatches();else if(v==='kvall')renderKvall();else if(v==='lista'){renderList();renderImdbLast();}else if(v==='historik')renderHist();else if(v==='installningar')renderSettings();navBadge();}
 function renderActive(){var cur=document.querySelector('.view.active');if(cur)renderView(cur.id.replace('view-',''));}
 var HIDDEN_NAV=['historik','installningar'];
 function go(v){
@@ -1004,6 +1105,7 @@ document.getElementById('fab').onclick=function(){openSheet('add-sheet');};
 document.getElementById('add-film').onclick=function(){openFilmForm(null);};
 document.getElementById('add-night').onclick=function(){openNightForm(null,null);};
 document.getElementById('add-seed').onclick=addSeed;
+document.getElementById('add-imdb').onclick=openImdb;
 document.getElementById('add-ai').onclick=function(){closeSheets();go('lista');runAi(document.getElementById('ai-run'));};
 
 // ── Init ────────────────────────────────────────────────
@@ -1018,8 +1120,10 @@ function boot(){
   if(syncOn())setBadge('ok','Synk på');
   applyTheme();go('swipa');newIdea();
   if(syncOn())ghPull();
+  setTimeout(function(){liveFilms().forEach(queueImdb);},1500);
 }
 setInterval(applyTheme,60000);
+window.addEventListener('online',runImdb);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&syncOn())ghPull();});
 boot();
 </script>
