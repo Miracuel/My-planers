@@ -124,6 +124,7 @@ textarea{resize:vertical}
 .icard .ph{aspect-ratio:3/4;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--accent);position:relative;overflow:hidden}
 .icard .ph img{width:100%;height:100%;object-fit:cover}
 .icard .ph .stbadge{position:absolute;top:7px;left:7px;font-size:9px;padding:2px 7px;border-radius:8px;background:rgba(255,251,249,.92);color:var(--muted);font-weight:600}
+.washbadge{position:absolute;top:6px;right:6px;font-size:13px;line-height:1;padding:3px 5px;border-radius:9px;background:rgba(255,251,249,.92);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .icard .ph .heart{position:absolute;top:7px;right:8px;font-size:14px}
 .icard .meta{padding:9px 10px 11px}
 .icard .nm{font-family:Georgia,serif;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -536,7 +537,7 @@ var CENTRALEN_META={
   farger:{bg:'#FBE9EC',line:'#F0D5DC',ink:'#5A4750',muted:'#AC8E97',accent:'#D9849A',iconbg:'#FBE0E7'}
 };
 
-var APPINFO={version:'1.0.0',tagline:'Din digitala lolitagarderob – med outfitplanerare, wishlist, skötsel, kalender och smart stylinghjälp.',audience:'Privat',functions:['Garderob med foto, märke, färg, stil, skick, storlek och pris','Kategorier: klänningar, blusar, kjolar, väskor, skor, accessoarer, huvudbonader','Sju lolita-stilar och fria taggar','Outfitplanerare med tema, betyg och användningslogg','Wishlist med prioritet och grail items','Kalender för meetups, konvent och resor med packlista','Skötsel & tvätt med påminnelser och tvättråd','Inventering & statistik (garderobsvärde, aldrig använda plagg)','Random coord generator & färgpaletter','Smart hjälp via AI (Claude & ChatGPT)','Synk via privat GitHub, export/import','Sex lolita-teman, mobil & desktop'],changelog:[{v:'1.0.0',d:'2026-06-28',items:['Första versionen av Min Lolita Garderob.','Garderob med foto, kategorier, stilar, taggar och full plaggprofil.','Outfitplanerare: bygg coords, sätt tema och betyg, logga användning.','Wishlist med prioritet (jagar aktivt, vänta på rea, grail item).','Kalender med månadsvy, händelser och packlista.','Skötsel & tvätt med påminnelser och samlade tvättråd.','Statistik: garderobsvärde, plagg per kategori och stil, aldrig använda plagg.','Inspiration: random coord generator, färgpaletter och sparade idéer.','Smart hjälp via AI – styla på 3 sätt, föreslå matchande delar, hitta luckor.','Synk via privat GitHub plus export/import.','Sex lolita-teman (Sweet, Classic, Gothic, Sailor, Mint, Lavendel) i ljust/mörkt.','Egen rosett-favicon.']}]};
+var APPINFO={version:'1.1.0',tagline:'Din digitala lolitagarderob – med outfitplanerare, wishlist, skötsel, kalender och smart stylinghjälp.',audience:'Privat',functions:['Garderob med foto, märke, färg, stil, skick, storlek, artikelnr/SKU, förvaring, tvättstatus, prislapp och pris','Kategorier: klänningar, blusar, kjolar, väskor, skor, accessoarer, huvudbonader','Sju lolita-stilar och fria taggar','Outfitplanerare med tema, betyg och användningslogg','Wishlist med prioritet och grail items','Kalender för meetups, konvent och resor med packlista','Skötsel & tvätt med påminnelser och tvättråd','Inventering & statistik (garderobsvärde, aldrig använda plagg)','Random coord generator & färgpaletter','Smart hjälp via AI (Claude & ChatGPT)','Synk via privat GitHub, export/import','Sex lolita-teman, mobil & desktop'],changelog:[{v:'1.1.0',d:'2026-12-27',items:['Nytt fält: Artikelnr / SKU på varje plagg – visas i detaljerna och går att söka på.','Nytt fält: Förvaring – skriv var plagget finns (sökbart).','Ny markering: Behöver tvättas? – plagg som behöver tvätt får en 🧺-bricka i garderoben.','Ny markering: Prislapp kvar? – håll koll på oanvända plagg med lappen kvar.']},{v:'1.0.0',d:'2026-06-28',items:['Första versionen av Min Lolita Garderob.','Garderob med foto, kategorier, stilar, taggar och full plaggprofil.','Outfitplanerare: bygg coords, sätt tema och betyg, logga användning.','Wishlist med prioritet (jagar aktivt, vänta på rea, grail item).','Kalender med månadsvy, händelser och packlista.','Skötsel & tvätt med påminnelser och samlade tvättråd.','Statistik: garderobsvärde, plagg per kategori och stil, aldrig använda plagg.','Inspiration: random coord generator, färgpaletter och sparade idéer.','Smart hjälp via AI – styla på 3 sätt, föreslå matchande delar, hitta luckor.','Synk via privat GitHub plus export/import.','Sex lolita-teman (Sweet, Classic, Gothic, Sailor, Mint, Lavendel) i ljust/mörkt.','Egen rosett-favicon.']}]};
 
 // ── State ───────────────────────────────────────────────
 var KEY='lolitagarderob_v1';
@@ -657,7 +658,7 @@ function renderItems(){
   var list=state.items.filter(function(it){
     if(gFilter.cat!=='Alla'&&it.kategori!==gFilter.cat)return false;
     if(gFilter.stil!=='Alla'&&it.stil!==gFilter.stil)return false;
-    if(q){var hay=((it.namn||'')+' '+(it.marke||'')+' '+(it.farg||'')+' '+((it.taggar||[]).join(' '))).toLowerCase();if(hay.indexOf(q)<0)return false;}
+    if(q){var hay=((it.namn||'')+' '+(it.marke||'')+' '+(it.farg||'')+' '+(it.sku||'')+' '+(it.forvaring||'')+' '+((it.taggar||[]).join(' '))).toLowerCase();if(hay.indexOf(q)<0)return false;}
     return true;
   }).sort(function(a,b){return (b.updated||b.created||'').localeCompare(a.updated||a.created||'');});
   var el=document.getElementById('item-list');
@@ -667,6 +668,7 @@ function renderItems(){
   for(var i=0;i<list.length;i++){var it=list[i];
     h+='<div class="icard" data-it="'+it.id+'"><div class="ph">'+itemThumb(it)+
        (it.skick&&it.skick!=='Bra'?'<div class="stbadge">'+esc(it.skick)+'</div>':'')+
+       (it.tvattstatus==='Behöver tvättas'?'<div class="washbadge" title="Behöver tvättas">🧺</div>':'')+
        '</div><div class="meta"><div class="nm">'+esc(it.namn||'(namnlöst)')+'</div><div class="br">'+esc(it.marke||it.kategori)+'</div>'+
        (it.stil?'<div><span class="stilpill">'+esc(it.stil)+'</span></div>':'')+
        (num(it.pris)>0?'<div class="pr">'+fmtKr(it.pris)+'</div>':'')+'</div></div>';}
@@ -690,7 +692,9 @@ function openItemForm(id){
   h+='<label>Stil</label><div class="chips" id="if-stil"></div>';
   h+='<div class="grid2"><div><label>Märke</label><input id="if-marke" value="'+esc(d.marke||'')+'" placeholder="Angelic Pretty…"></div><div><label>Färg</label><input id="if-farg" value="'+esc(d.farg||'')+'" placeholder="Rosa"></div></div>';
   h+='<div class="grid2"><div><label>Storlek</label><input id="if-storlek" value="'+esc(d.storlek||'')+'" placeholder="M / fri"></div><div><label>Inköpspris</label><input id="if-pris" type="number" inputmode="numeric" value="'+esc(d.pris||'')+'" placeholder="kr"></div></div>';
+  h+='<div class="grid2"><div><label>Artikelnr / SKU</label><input id="if-sku" value="'+esc(d.sku||'')+'" placeholder="t.ex. AP-0042"></div><div><label>Förvaring</label><input id="if-forvaring" value="'+esc(d.forvaring||'')+'" placeholder="t.ex. Garderob 2, låda 3"></div></div>';
   h+='<label>Skick</label><div class="chips" id="if-skick"></div>';
+  h+='<div class="grid2"><div><label>Behöver tvättas?</label><div class="chips" id="if-wash"></div></div><div><label>Prislapp kvar?</label><div class="chips" id="if-lapp"></div></div></div>';
   h+='<label>Taggar</label><div class="add-row"><input id="if-tag-in" placeholder="rosor, spets…"><button id="if-tag-add" type="button">+</button></div><div class="chips" id="if-tags" style="margin-top:8px"></div><div class="chips" id="if-tagsugg" style="margin-top:7px"></div>';
   h+='<label>Tvättråd</label><textarea id="if-tvatt" rows="2" placeholder="Handtvätt 30°, häng på galge…">'+esc(d.tvattrad||'')+'</textarea>';
   h+='<div class="btn-row" style="margin-top:16px">'+(d.id?'<button class="btn danger" id="if-del">Radera</button>':'')+'<button class="btn fill" id="if-save">Spara</button></div>';
@@ -700,9 +704,11 @@ function openItemForm(id){
   function syncKat(){chipBtns('if-kat',KATEGORIER,function(v){return d.kategori===v;},function(v){d.kategori=v;syncKat();if(!d.foto)document.getElementById('if-pv').innerHTML=catIcon(v);});var fk=document.getElementById('if-kat');fk.querySelectorAll('button').forEach(function(b){b.innerHTML=catIcon(b.dataset.x)+' '+esc(b.dataset.x);});}
   function syncStil(){chipBtns('if-stil',STILAR,function(v){return d.stil===v;},function(v){d.stil=v;syncStil();});}
   function syncSkick(){chipBtns('if-skick',SKICK,function(v){return d.skick===v;},function(v){d.skick=v;syncSkick();});}
+  function syncWash(){chipBtns('if-wash',['Ren','Behöver tvättas'],function(v){return (d.tvattstatus||'Ren')===v;},function(v){d.tvattstatus=v;syncWash();});}
+  function syncLapp(){chipBtns('if-lapp',['Nej','Ja'],function(v){return (d.lapp||'Nej')===v;},function(v){d.lapp=v;syncLapp();});}
   function syncTags(){var el=document.getElementById('if-tags');var hh='';for(var i=0;i<d.taggar.length;i++)hh+='<button type="button" class="chip sel" data-i="'+i+'">'+esc(d.taggar[i])+' ✕</button>';el.innerHTML=hh;el.querySelectorAll('button').forEach(function(b){b.onclick=function(){d.taggar.splice(+b.dataset.i,1);syncTags();syncSugg();};});}
   function syncSugg(){var el=document.getElementById('if-tagsugg');var avail=COMMON_TAGS.filter(function(t){return d.taggar.indexOf(t)<0;});var hh='';for(var i=0;i<avail.length;i++)hh+='<button type="button" class="chip" data-t="'+esc(avail[i])+'">+ '+esc(avail[i])+'</button>';el.innerHTML=hh;el.querySelectorAll('button').forEach(function(b){b.onclick=function(){d.taggar.push(b.dataset.t);syncTags();syncSugg();};});}
-  syncKat();syncStil();syncSkick();syncTags();syncSugg();
+  syncKat();syncStil();syncSkick();syncWash();syncLapp();syncTags();syncSugg();
   document.getElementById('if-photo').onclick=function(){pickPhoto(function(data){d.foto=data;openItemForm(d.id);itemDraft=d;openSheet('item-sheet');});};
   var rm=document.getElementById('if-photo-rm');if(rm)rm.onclick=function(){d.foto='';document.getElementById('if-pv').innerHTML=catIcon(d.kategori);this.remove();document.getElementById('if-photo').textContent='Lägg till foto';};
   document.getElementById('if-tag-add').onclick=function(){var v=document.getElementById('if-tag-in').value.trim();if(v){d.taggar.push(v);document.getElementById('if-tag-in').value='';syncTags();syncSugg();}};
@@ -712,6 +718,10 @@ function openItemForm(id){
     d.marke=document.getElementById('if-marke').value.trim();
     d.farg=document.getElementById('if-farg').value.trim();
     d.storlek=document.getElementById('if-storlek').value.trim();
+    d.sku=document.getElementById('if-sku').value.trim();
+    d.forvaring=document.getElementById('if-forvaring').value.trim();
+    d.tvattstatus=d.tvattstatus||'Ren';
+    d.lapp=d.lapp||'Nej';
     d.pris=document.getElementById('if-pris').value.trim();
     d.tvattrad=document.getElementById('if-tvatt').value.trim();
     if(!d.namn){alert('Ge plagget ett namn.');return;}
@@ -730,7 +740,11 @@ function openItemDetail(id){
   if(it.marke)h+='<div class="drow"><span class="k">Märke</span><span class="v">'+esc(it.marke)+'</span></div>';
   if(it.farg)h+='<div class="drow"><span class="k">Färg</span><span class="v">'+esc(it.farg)+'</span></div>';
   if(it.storlek)h+='<div class="drow"><span class="k">Storlek</span><span class="v">'+esc(it.storlek)+'</span></div>';
+  if(it.sku)h+='<div class="drow"><span class="k">Artikelnr / SKU</span><span class="v">'+esc(it.sku)+'</span></div>';
+  if(it.forvaring)h+='<div class="drow"><span class="k">Förvaring</span><span class="v">'+esc(it.forvaring)+'</span></div>';
   if(it.skick)h+='<div class="drow"><span class="k">Skick</span><span class="v">'+esc(it.skick)+'</span></div>';
+  h+='<div class="drow"><span class="k">Tvätt</span><span class="v">'+(it.tvattstatus==='Behöver tvättas'?'🧺 Behöver tvättas':'✓ Ren')+'</span></div>';
+  h+='<div class="drow"><span class="k">Prislapp</span><span class="v">'+(it.lapp==='Ja'?'🏷️ Kvar':'Borttagen')+'</span></div>';
   if(num(it.pris)>0)h+='<div class="drow"><span class="k">Inköpspris</span><span class="v">'+fmtKr(it.pris)+'</span></div>';
   if(it.created)h+='<div class="drow"><span class="k">Tillagd</span><span class="v">'+fmtDate(it.created)+'</span></div>';
   h+='</div>';
